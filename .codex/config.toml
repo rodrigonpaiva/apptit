@@ -1,0 +1,11 @@
+# Codex discovers project agents in .codex/agents/ and skills in .agents/skills/.
+# Follow the orchestrate skill for read-only discovery, adaptive reasoning,
+# dependency ordering, shared ownership, and coordinator-only integration.
+# Retry only with evidence that a revised attempt can resolve the failure.
+
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 4
+# Codex enforces this depth in V1. In V2, the skill requires the coordinator
+# to delegate only to direct children and keep those agents from delegating.
+max_depth = 1

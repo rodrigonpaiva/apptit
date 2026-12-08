@@ -1,0 +1,4 @@
+interface:
+  display_name: "Apptit Orchestrator"
+  short_description: "Coordinate Apptit engineering agents"
+  default_prompt: "Use $orchestrate to execute this Apptit task."

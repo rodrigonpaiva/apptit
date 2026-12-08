@@ -1,0 +1,4 @@
+interface:
+  display_name: "Engineering Verification"
+  short_description: "Verify Apptit changes and reconcile engineering evidence"
+  default_prompt: "Use $engineering-verification to verify this Apptit task and record the evidence for its acceptance criteria."

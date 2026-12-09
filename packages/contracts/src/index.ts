@@ -20,3 +20,5 @@ export * from './evidence-workspace.js';
 export * from './observations.js';
 
 export * from './storage-locations.js';
+
+export * from './stock.js';

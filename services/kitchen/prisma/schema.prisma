@@ -43,7 +43,9 @@ model ProductPresentation {
   version Int @default(1)
   isActive Boolean @default(true)
   product CatalogueProduct @relation(fields: [productId, tenantId, siteId], references: [id, tenantId, siteId], onDelete: Restrict)
+  stockBatches StockBatch[]
   @@unique([id, tenantId, siteId])
+  @@unique([id, productId, tenantId, siteId])
   @@index([tenantId, siteId, barcode])
 }
 model ProductReferenceOperation {
@@ -129,7 +131,92 @@ model ReceiptLocation {
   version Int @default(1)
   deletedAt DateTime? @db.Timestamptz(3)
   revisions ReceiptLocationRevision[]
+  stockBalances StockBalance[]
+  stockEntries StockLedgerEntry[]
+  @@unique([id, tenantId, siteId])
   @@index([tenantId, siteId])
+}
+
+// SP3-01 stock authority. Original identities and movements are immutable;
+// only the current batch version and scoped balance projections can advance.
+model StockBatch {
+  id String @db.Uuid
+  tenantId String @db.Uuid
+  siteId String @db.Uuid
+  productId String @db.Uuid
+  presentationId String @db.Uuid
+  presentationVersion Int
+  receiptId String @db.Uuid
+  lineId String @db.Uuid
+  code Json
+  expiry Json
+  unit String @db.VarChar(10)
+  basis String @db.VarChar(20)
+  resolution Decimal @db.Decimal(24, 9)
+  version Int
+  recordedAt DateTime @db.Timestamptz(3)
+  presentation ProductPresentation @relation(fields: [presentationId, productId, tenantId, siteId], references: [id, productId, tenantId, siteId], onDelete: Restrict, onUpdate: Restrict)
+  balances StockBalance[]
+  entries StockLedgerEntry[]
+  @@id([tenantId, siteId, id])
+  @@unique([tenantId, siteId, receiptId, lineId])
+}
+
+model StockBalance {
+  tenantId String @db.Uuid
+  siteId String @db.Uuid
+  batchId String @db.Uuid
+  locationId String @db.Uuid
+  bucket String @db.VarChar(20)
+  amount Decimal @db.Decimal(24, 9)
+  batch StockBatch @relation(fields: [tenantId, siteId, batchId], references: [tenantId, siteId, id], onDelete: Restrict, onUpdate: Restrict)
+  location ReceiptLocation @relation(fields: [locationId, tenantId, siteId], references: [id, tenantId, siteId], onDelete: Restrict, onUpdate: Restrict)
+  @@id([tenantId, siteId, batchId, locationId, bucket])
+}
+
+// The immutable command/result record is also the attributable operation audit.
+// There is no processing claim or event publisher outside this transaction.
+model StockOperation {
+  tenantId String @db.Uuid
+  siteId String @db.Uuid
+  actorId String @db.Uuid
+  action String @db.VarChar(40)
+  operationId String @db.Uuid
+  intentHash String @db.Char(64)
+  command Json
+  outcome Json
+  actorName String @db.VarChar(200)
+  sessionId String @db.Uuid
+  correlationId String @db.Uuid
+  recordedAt DateTime @db.Timestamptz(3)
+  entries StockLedgerEntry[]
+  @@id([tenantId, siteId, actorId, action, operationId])
+}
+
+model StockLedgerEntry {
+  id String @id @db.Uuid
+  tenantId String @db.Uuid
+  siteId String @db.Uuid
+  batchId String @db.Uuid
+  locationId String @db.Uuid
+  actorId String @db.Uuid
+  action String @db.VarChar(40)
+  operationId String @db.Uuid
+  kind String @db.VarChar(40)
+  direction String @db.VarChar(10)
+  bucket String @db.VarChar(20)
+  amount Decimal @db.Decimal(24, 9)
+  unit String @db.VarChar(10)
+  basis String @db.VarChar(20)
+  resolution Decimal @db.Decimal(24, 9)
+  reason String @db.VarChar(500)
+  actorName String @db.VarChar(200)
+  recordedAt DateTime @db.Timestamptz(3)
+  snapshot Json
+  batch StockBatch @relation(fields: [tenantId, siteId, batchId], references: [tenantId, siteId, id], onDelete: Restrict, onUpdate: Restrict)
+  location ReceiptLocation @relation(fields: [locationId, tenantId, siteId], references: [id, tenantId, siteId], onDelete: Restrict, onUpdate: Restrict)
+  operation StockOperation @relation(fields: [tenantId, siteId, actorId, action, operationId], references: [tenantId, siteId, actorId, action, operationId], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, siteId, batchId, recordedAt, id])
 }
 model ReceiptDraft {
   id String @id @db.Uuid
@@ -233,7 +320,7 @@ model ReceiptObservationOperation {
 model ReceiptLocationRevision {
   id String @id @db.Uuid
   locationId String @db.Uuid
-  location ReceiptLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  location ReceiptLocation @relation(fields: [locationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   tenantId String @db.Uuid
   siteId String @db.Uuid
   version Int

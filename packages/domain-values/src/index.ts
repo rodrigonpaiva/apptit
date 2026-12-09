@@ -142,3 +142,5 @@ export function referenceImageUrl(input: unknown): string | null {
   if (/^\/product-images\/[A-Za-z0-9/_-]+\.(?:png|jpe?g|webp|avif|svg)$/.test(input)) return input;
   try { const url = new URL(input); return url.protocol === 'https:' && !url.username && !url.password && !url.port && !url.hash && /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(url.hostname) && !/\.(?:local|localhost|internal|test)$/i.test(url.hostname) ? url.href : null; } catch { return null; }
 }
+
+export * from './stock.js';
